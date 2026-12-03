@@ -1,6 +1,7 @@
 
 import 'react-native-url-polyfill/auto'
 
+import type { Database } from './database.types';
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createClient } from '@supabase/supabase-js'
 import { AppState, Platform } from 'react-native'
@@ -15,7 +16,7 @@ if (!supabaseUrl || !supabasePublishableKey) {
   )
 }
 
-export const supabase = createClient(
+export const supabase = createClient<Database>(
   supabaseUrl,
   supabasePublishableKey,
   {
