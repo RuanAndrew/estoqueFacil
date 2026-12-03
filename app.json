@@ -1,16 +1,17 @@
 {
   "expo": {
-    "name": "estoqueFacil-bootstrap",
-    "slug": "estoqueFacil-bootstrap",
+    "name": "EstoqueFácil",
+    "slug": "estoque-facil",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "estoquefacilbootstrap",
+    "scheme": "estoquefacil",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "br.com.cradega.estoquefacil",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -21,7 +22,7 @@
     },
     "web": {
       "bundler": "metro",
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
