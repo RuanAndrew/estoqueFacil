@@ -63,6 +63,7 @@ function RootLayoutNav() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
           <Stack.Screen name="product/new" options={{ title: 'Novo produto' }} />
+          <Stack.Screen name="movement/new" options={{ title: 'Nova movimentação' }} />
           <Stack.Screen name="product/[id]" options={{ title: 'Editar produto' }} />
         </Stack.Protected>
         <Stack.Protected guard={!isAuthenticated}>

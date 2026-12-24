@@ -71,3 +71,11 @@ export function productErrorMessage(error: unknown): string {
   if (code === '23514' || code === '22023') return 'Algum valor informado é inválido.'
   return 'Não foi possível salvar. Verifique a conexão e tente novamente.'
 }
+
+export type LowStockProduct = Database['public']['Views']['low_stock_products']['Row']
+
+export async function listLowStock(): Promise<LowStockProduct[]> {
+  const { data, error } = await supabase.from('low_stock_products').select('*').order('nome')
+  if (error) throw error
+  return data
+}

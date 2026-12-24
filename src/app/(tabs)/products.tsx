@@ -132,6 +132,18 @@ export default function ProductsScreen() {
                     {formatStock(item.current_stock, item.pack_name, item.pack_size)}
                   </Text>
                   {low ? <Text style={styles.low}>Estoque baixo</Text> : null}
+                  {item.ativo ? (
+                    <Pressable
+                      hitSlop={8}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/movement/new',
+                          params: { productId: item.id, nome: item.nome },
+                        })
+                      }>
+                      <Text style={styles.move}>Movimentar</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               </Pressable>
             )
@@ -196,6 +208,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 16, fontWeight: '600' },
   inactive: { opacity: 0.5 },
   stock: { fontSize: 15 },
+  move: { color: '#2f95dc', fontWeight: '600', paddingTop: 8 },
   low: { color: '#d33', fontWeight: '600' },
   banner: { color: '#d33', paddingHorizontal: 16, paddingBottom: 8 },
   center: { marginTop: 32 },

@@ -174,6 +174,8 @@ export type Database = {
           product_id: string
           quantity: number
           type: Database["public"]["Enums"]["movement_type"]
+          unit_purchase_price: number | null
+          unit_sale_price: number | null
           updated_at: string | null
           updated_by: string | null
         }
@@ -190,6 +192,8 @@ export type Database = {
           product_id: string
           quantity: number
           type: Database["public"]["Enums"]["movement_type"]
+          unit_purchase_price?: number | null
+          unit_sale_price?: number | null
           updated_at?: string | null
           updated_by?: string | null
         }
@@ -205,6 +209,8 @@ export type Database = {
           product_id?: string
           quantity?: number
           type?: Database["public"]["Enums"]["movement_type"]
+          unit_purchase_price?: number | null
+          unit_sale_price?: number | null
           updated_at?: string | null
           updated_by?: string | null
         }
@@ -487,3 +493,4 @@ export const Constants = {
     },
   },
 } as const
+
