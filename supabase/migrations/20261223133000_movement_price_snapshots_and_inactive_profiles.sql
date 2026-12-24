@@ -1,5 +1,12 @@
+-- EstoqueFácil — snapshots de preços e ativação segura de novos perfis
+-- Compatível com o schema inicial do MVP.
+-- Movimentações anteriores permanecem com preços NULL: não há fonte confiável
+-- para reconstruir os valores históricos que vigoravam na data do lançamento.
+
 begin;
 
+-- Novas contas criadas via Supabase Auth não recebem acesso automaticamente.
+-- O status das contas existentes não é alterado por esta migration.
 alter table public.profiles
   alter column ativo set default false;
 
@@ -16,6 +23,8 @@ begin
 end;
 $$;
 
+-- Fotografia dos preços unitários no momento em que a movimentação é criada.
+-- NULL representa registros anteriores à implantação desta funcionalidade.
 alter table public.stock_movements
   add column unit_purchase_price numeric(12,2),
   add column unit_sale_price numeric(12,2),
@@ -32,6 +41,7 @@ comment on column public.stock_movements.unit_purchase_price is
 comment on column public.stock_movements.unit_sale_price is
   'Preço unitário de venda cadastrado no produto no momento da movimentação. NULL indica histórico sem snapshot.';
 
+-- O saldo inicial também recebe a fotografia dos preços usados na criação do produto.
 create or replace function public.create_product(
   p_nome text,
   p_category_id uuid default null,
@@ -77,6 +87,8 @@ begin
 end;
 $$;
 
+-- A linha do produto é bloqueada antes da leitura dos preços e da atualização do saldo.
+-- Assim, estoque e preços são capturados de uma mesma versão consistente do produto.
 create or replace function public.register_movement(
   p_product_id uuid,
   p_type public.movement_type,
@@ -141,4 +153,5 @@ begin
 end;
 $$;
 
+-- As assinaturas das RPCs não mudaram; os privilégios EXECUTE existentes são preservados.
 commit;
