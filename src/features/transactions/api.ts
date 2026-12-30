@@ -55,6 +55,10 @@ export async function registerCommercialOperation(v: {
   requestId: string
   items: CommercialItemInput[]
   notes?: string
+  supplierId?: string | null
+  customerId?: string | null
+  paymentMethod?: string | null
+  dueDate?: string | null
 }): Promise<string> {
   const { data, error } = await supabase.rpc(
     'register_commercial_operation' as never,
@@ -63,6 +67,10 @@ export async function registerCommercialOperation(v: {
       p_request_id: v.requestId,
       p_items: v.items,
       p_notes: v.notes?.trim() || null,
+      p_supplier_id: v.supplierId ?? null,
+      p_customer_id: v.customerId ?? null,
+      p_payment_method: v.paymentMethod ?? null,
+      p_due_date: v.dueDate ?? null,
     } as never
   )
   if (error) throw error
@@ -82,7 +90,8 @@ export async function cancelCommercialOperation(
 
 export async function listCommercialTransactions(
   period: PeriodFilter,
-  limit = 50
+  from = 0,
+  size = 50
 ): Promise<CommercialTransaction[]> {
   let query = supabase
     .from('stock_transactions' as never)
@@ -94,7 +103,8 @@ export async function listCommercialTransactions(
   }
   const { data, error } = await query
     .order('created_at', { ascending: false })
-    .limit(limit)
+    .order('id')
+    .range(from, from + size - 1)
   if (error) throw error
   return (data ?? []) as unknown as CommercialTransaction[]
 }

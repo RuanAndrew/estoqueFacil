@@ -10,6 +10,7 @@ import Colors from '@/constants/Colors'
 import { movementErrorMessage } from '@/features/movements/api'
 import { listProducts, type ProductRow } from '@/features/products/api'
 import { moneyToInput, normalizeText, parseMoney } from '@/features/products/format'
+import { listSuppliers, type Supplier } from '@/features/suppliers/api'
 import {
   cancelCommercialOperation,
   newTransactionRequestId,
@@ -27,6 +28,8 @@ export default function PurchaseScreen() {
   const headerHeight = useHeaderHeight()
   const insets = useSafeAreaInsets()
   const [products, setProducts] = useState<ProductRow[] | null>(null)
+  const [suppliers, setSuppliers] = useState<Supplier[]>([])
+  const [supplierId, setSupplierId] = useState<string | null>(null)
   const [cart, setCart] = useState<Record<string, CartEntry>>({})
   const [query, setQuery] = useState('')
   const [notes, setNotes] = useState('')
@@ -39,6 +42,9 @@ export default function PurchaseScreen() {
     listProducts()
       .then((data) => setProducts(data.filter((p) => p.ativo)))
       .catch(() => setError('Não foi possível carregar os produtos.'))
+    listSuppliers()
+      .then((data) => setSuppliers(data.filter((s) => s.ativo)))
+      .catch(() => {})
   }, [])
   useEffect(load, [load])
 
@@ -81,6 +87,7 @@ export default function PurchaseScreen() {
         type: 'purchase',
         requestId,
         notes,
+        supplierId,
         items: chosen.map((p) => ({
           product_id: p.id,
           input_quantity: cart[p.id].qty,
@@ -196,13 +203,32 @@ export default function PurchaseScreen() {
       />
       <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
         {chosen.length > 0 ? (
-          <TextInput
-            style={[styles.notes, inputColor]}
-            value={notes}
-            onChangeText={setNotes}
-            placeholder="Observações (opcional)"
-            placeholderTextColor="#888"
-          />
+          <>
+            {suppliers.length > 0 ? (
+              <View style={styles.chipRow}>
+                <Pressable
+                  style={[styles.chip, supplierId === null && styles.chipSelected]}
+                  onPress={() => setSupplierId(null)}>
+                  <Text style={supplierId === null ? styles.chipWhite : undefined}>Sem fornecedor</Text>
+                </Pressable>
+                {suppliers.map((s) => (
+                  <Pressable
+                    key={s.id}
+                    style={[styles.chip, supplierId === s.id && styles.chipSelected]}
+                    onPress={() => setSupplierId(s.id)}>
+                    <Text style={supplierId === s.id ? styles.chipWhite : undefined}>{s.nome}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <TextInput
+              style={[styles.notes, inputColor]}
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Observações (opcional)"
+              placeholderTextColor="#888"
+            />
+          </>
         ) : null}
         {hasInvalidPrice ? <Text style={styles.error}>Há custo unitário inválido.</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -233,6 +259,10 @@ const styles = StyleSheet.create({
   muted: { opacity: 0.6 },
   center: { textAlign: 'center', fontSize: 17 },
   notes: { borderWidth: 1, borderColor: '#8885', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 15 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { borderWidth: 1, borderColor: '#8885', borderRadius: 20, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
+  chipSelected: { backgroundColor: '#2f95dc', borderColor: '#2f95dc' },
+  chipWhite: { color: '#fff', fontWeight: '600' },
   footer: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
   button: { backgroundColor: '#2f95dc', borderRadius: 8, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   white: { color: '#fff', fontWeight: '600', fontSize: 16 },

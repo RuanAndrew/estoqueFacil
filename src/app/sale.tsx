@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Text, View } from '@/components/Themed'
 import { useColorScheme } from '@/components/useColorScheme'
 import Colors from '@/constants/Colors'
+import { listCustomers, type Customer, type PaymentMethod } from '@/features/customers/api'
 import { movementErrorMessage } from '@/features/movements/api'
 import { listProducts, type ProductRow } from '@/features/products/api'
 import { moneyToInput, normalizeText, parseMoney } from '@/features/products/format'
@@ -15,6 +16,14 @@ import {
   newTransactionRequestId,
   registerCommercialOperation,
 } from '@/features/transactions/api'
+
+const PAY_METHODS: { value: PaymentMethod; label: string }[] = [
+  { value: 'dinheiro', label: 'Dinheiro' },
+  { value: 'pix', label: 'Pix' },
+  { value: 'debito', label: 'Débito' },
+  { value: 'credito', label: 'Crédito' },
+  { value: 'fiado', label: 'Fiado' },
+]
 
 type CartEntry = {
   qty: number
@@ -27,6 +36,9 @@ export default function SaleScreen() {
   const headerHeight = useHeaderHeight()
   const insets = useSafeAreaInsets()
   const [products, setProducts] = useState<ProductRow[] | null>(null)
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('dinheiro')
+  const [customerId, setCustomerId] = useState<string | null>(null)
   const [cart, setCart] = useState<Record<string, CartEntry>>({})
   const [query, setQuery] = useState('')
   const [notes, setNotes] = useState('')
@@ -39,6 +51,9 @@ export default function SaleScreen() {
     listProducts()
       .then((data) => setProducts(data.filter((p) => p.ativo)))
       .catch(() => setError('Não foi possível carregar os produtos.'))
+    listCustomers()
+      .then((data) => setCustomers(data.filter((c) => c.ativo)))
+      .catch(() => {})
   }, [])
   useEffect(load, [load])
 
@@ -54,6 +69,7 @@ export default function SaleScreen() {
     const unitPrice = parseMoney(cart[p.id].priceText) ?? 0
     return n + cart[p.id].qty * unitPrice
   }, 0)
+  const missingCustomer = paymentMethod === 'fiado' && !customerId
   const short = chosen.some((p) => cart[p.id].qty > p.current_stock)
 
   function add(p: ProductRow, amount: number) {
@@ -172,25 +188,56 @@ export default function SaleScreen() {
       />
       <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
         {chosen.length > 0 ? (
-          <TextInput
-            style={[styles.notes, inputColor]}
-            value={notes}
-            onChangeText={setNotes}
-            placeholder="Observações (opcional)"
-            placeholderTextColor="#888"
-          />
+          <>
+            <View style={styles.chipRow}>
+              {PAY_METHODS.map((m) => (
+                <Pressable
+                  key={m.value}
+                  style={[styles.chip, paymentMethod === m.value && styles.chipSelected]}
+                  onPress={() => setPaymentMethod(m.value)}>
+                  <Text style={paymentMethod === m.value ? styles.chipWhite : undefined}>{m.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {paymentMethod === 'fiado' ? (
+              <View style={styles.chipRow}>
+                {customers.length === 0 ? (
+                  <Text style={styles.error}>Cadastre um cliente em Mais → Clientes e fiado.</Text>
+                ) : (
+                  customers.map((c) => (
+                    <Pressable
+                      key={c.id}
+                      style={[styles.chip, customerId === c.id && styles.chipSelected]}
+                      onPress={() => setCustomerId(c.id)}>
+                      <Text style={customerId === c.id ? styles.chipWhite : undefined}>{c.nome}</Text>
+                    </Pressable>
+                  ))
+                )}
+              </View>
+            ) : null}
+            <TextInput
+              style={[styles.notes, inputColor]}
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Observações (opcional)"
+              placeholderTextColor="#888"
+            />
+          </>
         ) : null}
+        {missingCustomer ? <Text style={styles.error}>Selecione o cliente para fiado.</Text> : null}
         {short ? <Text style={styles.error}>Há item acima do saldo.</Text> : null}
         {hasInvalidPrice ? <Text style={styles.error}>Há preço unitário inválido.</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Pressable style={[styles.button, (busy || short || !units || hasInvalidPrice) && styles.disabled]}
-          disabled={busy || short || !units || hasInvalidPrice}
+        <Pressable style={[styles.button, (busy || short || !units || hasInvalidPrice || missingCustomer) && styles.disabled]}
+          disabled={busy || short || !units || hasInvalidPrice || missingCustomer}
           onPress={() => submit(
             async () => {
               const txId = await registerCommercialOperation({
                 type: 'sale',
                 requestId,
                 notes,
+                paymentMethod,
+                customerId: paymentMethod === 'fiado' ? customerId : null,
                 items: chosen.map((p) => ({
                   product_id: p.id,
                   input_quantity: cart[p.id].qty,
@@ -226,6 +273,10 @@ const styles = StyleSheet.create({
   muted: { opacity: 0.6 },
   center: { textAlign: 'center', fontSize: 17 },
   notes: { borderWidth: 1, borderColor: '#8885', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 15 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { borderWidth: 1, borderColor: '#8885', borderRadius: 20, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
+  chipSelected: { backgroundColor: '#2f95dc', borderColor: '#2f95dc' },
+  chipWhite: { color: '#fff', fontWeight: '600' },
   footer: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
   button: { backgroundColor: '#2f95dc', borderRadius: 8, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   white: { color: '#fff', fontWeight: '600', fontSize: 16 },

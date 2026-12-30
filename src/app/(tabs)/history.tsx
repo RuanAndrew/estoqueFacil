@@ -63,6 +63,8 @@ export default function HistoryScreen() {
   const [tab, setTab] = useState<'operations' | 'movements'>('operations')
   const [transactions, setTransactions] = useState<CommercialTransaction[] | null>(null)
   const [txError, setTxError] = useState<string | null>(null)
+  const [txHasMore, setTxHasMore] = useState(false)
+  const [txLoadingMore, setTxLoadingMore] = useState(false)
 
   const [daysPeriod, setPeriod] = useState<PeriodFilter>('all')
   const period = daysPeriod
@@ -150,15 +152,31 @@ export default function HistoryScreen() {
   }
 
   const loadTransactions = useCallback(() => {
-    return listCommercialTransactions(period)
+    return listCommercialTransactions(period, 0, PAGE)
       .then((data) => {
         setTransactions(data)
+        setTxHasMore(data.length === PAGE)
         setTxError(null)
       })
       .catch(() => {
         setTxError('Não foi possível carregar as operações. Puxe para tentar de novo.')
       })
   }, [period])
+
+  async function loadMoreTransactions() {
+    if (!transactions || !txHasMore || txLoadingMore || txError) return
+    setTxLoadingMore(true)
+    try {
+      const data = await listCommercialTransactions(period, transactions.length, PAGE)
+      const known = new Set(transactions.map((t) => t.id))
+      setTransactions([...transactions, ...data.filter((t) => !known.has(t.id))])
+      setTxHasMore(data.length === PAGE)
+    } catch {
+      setTxError('Não foi possível carregar mais operações.')
+    } finally {
+      setTxLoadingMore(false)
+    }
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -262,6 +280,9 @@ export default function HistoryScreen() {
             data={transactions ?? []}
             refreshing={refreshing}
             onRefresh={refresh}
+            onEndReached={() => void loadMoreTransactions()}
+            onEndReachedThreshold={0.4}
+            ListFooterComponent={txLoadingMore ? <ActivityIndicator style={styles.row} /> : undefined}
             keyExtractor={(t) => t.id}
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={

@@ -87,3 +87,14 @@ export async function registerReceivablePayment(v: {
   if (error) throw error
   return data as unknown as string
 }
+
+export async function reverseReceivablePayment(
+  paymentId: string,
+  reason: string
+): Promise<void> {
+  const { error } = await supabase.rpc(
+    'reverse_receivable_payment' as never,
+    { p_payment_id: paymentId, p_reason: reason } as never
+  )
+  if (error) throw error
+}

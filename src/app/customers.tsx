@@ -41,6 +41,7 @@ export default function CustomersScreen() {
   const [newPhone, setNewPhone] = useState('')
 
   const [payingId, setPayingId] = useState<string | null>(null)
+  const [payRequestId, setPayRequestId] = useState<string>(newPaymentRequestId)
   const [payAmount, setPayAmount] = useState('')
   const [payMethod, setPayMethod] = useState<Exclude<PaymentMethod, 'fiado'>>('pix')
 
@@ -89,12 +90,13 @@ export default function CustomersScreen() {
     try {
       await registerReceivablePayment({
         receivableId: rec.id,
-        requestId: newPaymentRequestId(),
+        requestId: payRequestId,
         amount,
         paymentMethod: payMethod,
       })
       setPayingId(null)
       setPayAmount('')
+      setPayRequestId(newPaymentRequestId())
       load()
     } catch (e) {
       setError(movementErrorMessage(e))
@@ -210,7 +212,11 @@ export default function CustomersScreen() {
                     </Pressable>
                   </View>
                 ) : (
-                  <Pressable onPress={() => { setPayingId(item.id); setPayAmount(remaining.toFixed(2).replace('.', ',')) }}>
+                  <Pressable onPress={() => {
+                    setPayingId(item.id)
+                    setPayRequestId(newPaymentRequestId())
+                    setPayAmount(remaining.toFixed(2).replace('.', ','))
+                  }}>
                     <Text style={styles.link}>Registrar pagamento</Text>
                   </Pressable>
                 )}

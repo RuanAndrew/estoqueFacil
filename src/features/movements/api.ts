@@ -50,7 +50,10 @@ export type MovementFilters = {
 }
 
 export async function listMovements(filters: MovementFilters, from: number, size: number) {
-  let query = supabase.from('stock_movements').select('*, products!inner(nome)')
+  let query = supabase
+    .from('stock_movements')
+    .select('*, products!inner(nome)')
+    .is('transaction_item_id', null)
   const range = getPeriodRange(filters.period)
   if (range) {
     query = query.gte('created_at', range.from)
