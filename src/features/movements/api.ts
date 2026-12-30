@@ -1,4 +1,5 @@
 import type { Database } from '@/lib/database.types'
+import { getPeriodRange, type PeriodFilter } from '@/lib/dateRange'
 import { supabase } from '@/lib/supabase'
 
 type Enums = Database['public']['Enums']
@@ -22,23 +23,48 @@ export async function registerMovement(v: {
   quantity: number
   direction?: Direction
   description?: string
+  /** mesmo valor em uma nova tentativa: o banco não grava duas vezes */
+  requestId: string
 }) {
-  const { error } = await supabase.rpc('register_movement', {
+  const args = {
     p_product_id: v.productId,
     p_type: v.type,
     p_quantity: v.quantity,
     p_direction: v.direction,
     p_description: v.description,
-  })
+    p_request_id: v.requestId,
+  }
+  // o cast dispensa regenerar database.types.ts só por causa do parâmetro novo
+  const { data, error } = await supabase.rpc(
+    'register_movement',
+    args as Database['public']['Functions']['register_movement']['Args']
+  )
   if (error) throw error
+  return data
 }
 
-export async function listMovements() {
-  const { data, error } = await supabase
-    .from('stock_movements')
-    .select('*, products(nome)')
+export type MovementFilters = {
+  period: PeriodFilter
+  direction: Direction | null
+  search: string
+}
+
+export async function listMovements(filters: MovementFilters, from: number, size: number) {
+  let query = supabase.from('stock_movements').select('*, products!inner(nome)')
+  const range = getPeriodRange(filters.period)
+  if (range) {
+    query = query.gte('created_at', range.from)
+    if (range.to) query = query.lt('created_at', range.to)
+  }
+  if (filters.direction) query = query.eq('direction', filters.direction)
+  if (filters.search) {
+    // % e _ digitados pelo usuário são texto comum, não curingas
+    query = query.ilike('products.nome', `%${filters.search.replace(/[\\%_]/g, '\\$&')}%`)
+  }
+  const { data, error } = await query
     .order('created_at', { ascending: false })
-    .limit(100)
+    .order('id')
+    .range(from, from + size - 1)
   if (error) throw error
   return data
 }

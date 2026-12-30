@@ -65,6 +65,14 @@ function RootLayoutNav() {
           <Stack.Screen name="product/new" options={{ title: 'Novo produto' }} />
           <Stack.Screen name="movement/new" options={{ title: 'Nova movimentação' }} />
           <Stack.Screen name="product/[id]" options={{ title: 'Editar produto' }} />
+          <Stack.Screen name="categories" options={{ title: 'Categorias' }} />
+          <Stack.Screen name="reports" options={{ title: 'Relatórios' }} />
+          <Stack.Screen name="sale" options={{ title: 'Nova venda' }} />
+          <Stack.Screen name="purchase" options={{ title: 'Nova compra' }} />
+          <Stack.Screen name="customers" options={{ title: 'Clientes e fiado' }} />
+          <Stack.Screen name="inventory" options={{ title: 'Inventário físico' }} />
+          <Stack.Screen name="suppliers" options={{ title: 'Fornecedores' }} />
+          <Stack.Screen name="shopping-list" options={{ title: 'Lista de compras' }} />
         </Stack.Protected>
         <Stack.Protected guard={!isAuthenticated}>
           <Stack.Screen name="login" options={{ headerShown: false }} />

@@ -5,7 +5,6 @@ import {
   FlatList,
   Pressable,
   StyleSheet,
-  Switch,
   TextInput,
 } from 'react-native'
 
@@ -25,7 +24,7 @@ export default function ProductsScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [showInactive, setShowInactive] = useState(false)
+  const [filter, setFilter] = useState<'active' | 'all' | 'inactive' | 'out' | 'low'>('active')
 
   // Recarrega sempre que a aba ganha foco (ex.: ao voltar do cadastro/edição).
   useFocusEffect(
@@ -71,10 +70,15 @@ export default function ProductsScreen() {
 
   const visible = useMemo(() => {
     const q = normalizeText(query.trim())
-    return products.filter(
-      (p) => (showInactive || p.ativo) && normalizeText(p.nome).includes(q)
-    )
-  }, [products, query, showInactive])
+    return products.filter((p) => {
+      if (!normalizeText(p.nome).includes(q)) return false
+      if (filter === 'active') return p.ativo
+      if (filter === 'inactive') return !p.ativo
+      if (filter === 'out') return p.ativo && p.current_stock === 0
+      if (filter === 'low') return p.ativo && p.current_stock <= p.minimum_stock
+      return true
+    })
+  }, [products, query, filter])
 
   return (
     <View style={styles.container}>
@@ -94,9 +98,21 @@ export default function ProductsScreen() {
             </Text>
           </Pressable>
         </View>
-        <View style={styles.toggle}>
-          <Text style={styles.muted}>Mostrar inativos</Text>
-          <Switch value={showInactive} onValueChange={setShowInactive} />
+        <View style={styles.filters}>
+          {([
+            ['active', 'Ativos'],
+            ['low', 'Estoque baixo'],
+            ['out', 'Sem estoque'],
+            ['inactive', 'Inativos'],
+            ['all', 'Todos'],
+          ] as const).map(([value, label]) => (
+            <Pressable
+              key={value}
+              onPress={() => setFilter(value)}
+              style={[styles.chip, filter === value && styles.chipSelected]}>
+              <Text style={filter === value ? styles.chipTextSelected : undefined}>{label}</Text>
+            </Pressable>
+          ))}
         </View>
       </View>
 
@@ -170,41 +186,56 @@ export default function ProductsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   top: { padding: 16, paddingBottom: 8 },
-  topLine: { flexDirection: 'row', alignItems: 'center' },
+  topLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   input: {
     flex: 1,
+    minWidth: 160,
     borderWidth: 1,
     borderColor: '#8885',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
-    marginRight: 8,
   },
   newButton: {
     backgroundColor: '#2f95dc',
     borderRadius: 8,
     paddingHorizontal: 18,
     paddingVertical: 12,
+    flexShrink: 0,
   },
   newText: { fontWeight: '600' },
-  toggle: {
+  filters: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    marginTop: 8,
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 10,
   },
-  muted: { opacity: 0.6, marginRight: 8 },
+  chip: {
+    borderWidth: 1,
+    borderColor: '#8885',
+    borderRadius: 24,
+    paddingHorizontal: 12,
+    minHeight: 36,
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  chipSelected: { backgroundColor: '#2f95dc', borderColor: '#2f95dc' },
+  chipTextSelected: { color: '#fff', fontWeight: '600' },
+  muted: { opacity: 0.6, flexShrink: 1 },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#8886',
   },
-  rowMain: { flex: 1, marginRight: 12 },
-  rowStock: { alignItems: 'flex-end' },
+  rowMain: { flexGrow: 1, flexShrink: 1, minWidth: 160 },
+  rowStock: { alignItems: 'flex-end', flexShrink: 0 },
   name: { fontSize: 16, fontWeight: '600' },
   inactive: { opacity: 0.5 },
   stock: { fontSize: 15 },

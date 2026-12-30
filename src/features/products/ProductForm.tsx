@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -41,6 +42,9 @@ export function ProductForm({ mode, categories, initial, onSubmit }: Props) {
 
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // preços para os quais o usuário já recebeu o aviso de valor zerado
+  const [zeroWarned, setZeroWarned] = useState<string | null>(null)
+  const prices = `${purchase}|${sale}`
 
   // categorias inativas só aparecem se já estiverem ligadas ao produto
   const options = categories.filter((c) => c.ativo || c.id === categoryId)
@@ -68,6 +72,11 @@ export function ProductForm({ mode, categories, initial, onSubmit }: Props) {
       }
       finalPackName = packName.trim()
       finalPackSize = size
+    }
+
+    if ((purchasePrice === 0 || salePrice === 0) && zeroWarned !== prices) {
+      setZeroWarned(prices)
+      return setError('Há preço zerado (R$ 0,00). Corrija ou toque no botão de novo para confirmar.')
     }
 
     setError(null)
@@ -225,9 +234,35 @@ export function ProductForm({ mode, categories, initial, onSubmit }: Props) {
       ) : null}
 
       {mode === 'edit' ? (
-        <View style={styles.switchRow}>
-          <Text style={styles.switchLabel}>Produto ativo</Text>
-          <Switch value={ativo} onValueChange={setAtivo} disabled={submitting} />
+        <View style={styles.statusBox}>
+          <View style={styles.switchRowCompact}>
+            <View style={styles.statusInfo}>
+              <Text style={styles.labelInline}>Produto ativo</Text>
+              <Text style={styles.hint}>
+                {ativo
+                  ? 'Disponível para compras, vendas e movimentações.'
+                  : 'Inativo: histórico preservado, bloqueado para novas movimentações.'}
+              </Text>
+            </View>
+            <Switch
+              value={ativo}
+              onValueChange={(next) => {
+                if (next) {
+                  setAtivo(true)
+                  return
+                }
+                Alert.alert(
+                  'Desativar produto?',
+                  'O histórico será preservado, mas o produto não poderá ser usado em novas compras, vendas ou movimentações.',
+                  [
+                    { text: 'Cancelar', style: 'cancel' },
+                    { text: 'Desativar', style: 'destructive', onPress: () => setAtivo(false) },
+                  ]
+                )
+              }}
+              disabled={submitting}
+            />
+          </View>
         </View>
       ) : null}
 
@@ -241,7 +276,9 @@ export function ProductForm({ mode, categories, initial, onSubmit }: Props) {
           <ActivityIndicator color="#fff" />
         ) : (
           <Text style={styles.buttonText} lightColor="#fff" darkColor="#fff">
-            {mode === 'create' ? 'Cadastrar produto' : 'Salvar alterações'}
+            {zeroWarned === prices
+              ? 'Salvar com preço zerado'
+              : mode === 'create' ? 'Cadastrar produto' : 'Salvar alterações'}
           </Text>
         )}
       </Pressable>
@@ -281,8 +318,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 16,
   },
-  pair: { flexDirection: 'row', gap: 12 },
-  half: { flex: 1 },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  half: { flexGrow: 1, flexBasis: 140 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     borderWidth: 1,
@@ -290,6 +327,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 6,
+    flexShrink: 0,
   },
   chipSelected: { backgroundColor: '#2f95dc', borderColor: '#2f95dc' },
   chipTextSelected: { fontWeight: '600' },
@@ -299,6 +337,20 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 20,
   },
+  switchRowCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  statusBox: {
+    marginTop: 20,
+    borderWidth: 1,
+    borderColor: '#8885',
+    borderRadius: 8,
+    padding: 12,
+  },
+  statusInfo: { flexShrink: 1, marginRight: 12 },
+  labelInline: { fontWeight: '600' },
   switchLabel: { flexShrink: 1, marginRight: 12 },
   stockBox: {
     borderWidth: 1,

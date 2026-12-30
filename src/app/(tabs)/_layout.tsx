@@ -41,19 +41,6 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="categories"
-        options={{
-          title: 'Categorias',
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: 'folder', android: 'folder', web: 'folder' }}
-              tintColor={color}
-              size={28}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="history"
         options={{
           title: 'Histórico',
@@ -67,12 +54,12 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="reports"
+        name="more"
         options={{
-          title: 'Relatórios',
+          title: 'Mais',
           tabBarIcon: ({ color }) => (
             <SymbolView
-              name={{ ios: 'chart.bar', android: 'bar_chart', web: 'bar_chart' }}
+              name={{ ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' }}
               tintColor={color}
               size={28}
             />

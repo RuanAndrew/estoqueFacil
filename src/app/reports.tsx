@@ -5,25 +5,27 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet } from 'react-nati
 import { Text, View } from '@/components/Themed'
 import { TYPE_LABEL } from '@/features/movements/api'
 import { movementTotals, stockValue, type TypeTotal } from '@/features/reports/api'
+import type { PeriodFilter } from '@/lib/dateRange'
 
-const PERIODS = [
-  { days: 1, label: 'Hoje' },
-  { days: 7, label: '7 dias' },
-  { days: 30, label: '30 dias' },
+const PERIODS: { value: PeriodFilter; label: string }[] = [
+  { value: 'today', label: 'Hoje' },
+  { value: 'yesterday', label: 'Ontem' },
+  { value: '7d', label: '7 dias' },
+  { value: '30d', label: '30 dias' },
 ]
 
 export default function ReportsScreen() {
-  const [days, setDays] = useState(7)
-  const [data, setData] = useState<{ days: number; totals: TypeTotal[]; value: number } | null>(null)
+  const [period, setPeriod] = useState<PeriodFilter>('7d')
+  const [data, setData] = useState<{ period: PeriodFilter; totals: TypeTotal[]; value: number } | null>(null)
   const [failed, setFailed] = useState(false)
 
   useFocusEffect(
     useCallback(() => {
       let active = true
       setFailed(false)
-      Promise.all([movementTotals(days), stockValue()])
+      Promise.all([movementTotals(period), stockValue()])
         .then(([totals, value]) => {
-          if (active) setData({ days, totals, value })
+          if (active) setData({ period, totals, value })
         })
         .catch(() => {
           if (active) setFailed(true)
@@ -31,10 +33,10 @@ export default function ReportsScreen() {
       return () => {
         active = false
       }
-    }, [days])
+    }, [period])
   )
 
-  const current = data?.days === days ? data : null
+  const current = data?.period === period ? data : null
   // saldo inicial é cadastro, não entrada do período
   const moved = current?.totals.filter((t) => t.type !== 'initial_balance') ?? []
   const sum = (key: 'in' | 'out') => moved.reduce((n, t) => n + t[key], 0)
@@ -52,9 +54,9 @@ export default function ReportsScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.periods}>
         {PERIODS.map((p) => (
-          <Pressable key={p.days} onPress={() => setDays(p.days)}
-            style={[styles.chip, p.days === days && styles.selected]}>
-            <Text style={p.days === days && styles.white}>{p.label}</Text>
+          <Pressable key={p.value} onPress={() => setPeriod(p.value)}
+            style={[styles.chip, p.value === period && styles.selected]}>
+            <Text style={p.value === period && styles.white}>{p.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -87,8 +89,8 @@ export default function ReportsScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 10 },
-  periods: { flexDirection: 'row', gap: 8 },
-  chip: { borderWidth: 1, borderColor: '#8885', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8 },
+  periods: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 1, borderColor: '#8885', borderRadius: 24, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', flexShrink: 0 },
   selected: { backgroundColor: '#2f95dc', borderColor: '#2f95dc' },
   white: { color: '#fff', fontWeight: '600' },
   title: { fontSize: 17, fontWeight: '600', marginTop: 16 },

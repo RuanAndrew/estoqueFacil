@@ -9,7 +9,7 @@ import { listLowStock, type LowStockProduct } from '@/features/products/api';
 const ROLE_LABEL = { admin: 'Administrador', manager: 'Gerente' } as const;
 
 export default function HomeScreen() {
-  const { profile, signOut } = useAuth();
+  const { profile } = useAuth();
   const router = useRouter();
   const [items, setItems] = useState<LowStockProduct[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -68,7 +68,7 @@ export default function HomeScreen() {
             onPress={() =>
               router.push({
                 pathname: '/movement/new',
-                params: { productId: item.id!, nome: item.nome! },
+                params: { productId: item.id!, nome: item.nome!, mode: 'in' },
               })
             }>
             <Text style={styles.name}>{item.nome}</Text>
@@ -77,14 +77,23 @@ export default function HomeScreen() {
             </Text>
           </Pressable>
         )}
-        ListFooterComponent={
-          <Pressable style={styles.button} onPress={() => void signOut()}>
-            <Text style={styles.buttonText} lightColor="#fff" darkColor="#fff">
-              Sair
-            </Text>
-          </Pressable>
-        }
       />
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          style={[styles.primaryBtn, styles.secondaryBtn]}
+          onPress={() => router.push('/purchase')}>
+          <Text style={styles.secondaryBtnText}>Nova compra</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.primaryBtn}
+          onPress={() => router.push('/sale')}>
+          <Text style={styles.primaryBtnText} lightColor="#fff" darkColor="#fff">
+            Nova venda
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -102,13 +111,18 @@ const styles = StyleSheet.create({
   },
   name: { fontSize: 16, fontWeight: '600' },
   low: { color: '#d33' },
-  button: {
-    margin: 24,
-    alignSelf: 'center',
-    backgroundColor: '#d33',
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 16 },
+  primaryBtn: {
+    flexGrow: 1,
+    minWidth: 140,
+    minHeight: 52,
     borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 32,
+    backgroundColor: '#2f95dc',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
   },
-  buttonText: { fontWeight: '600' },
+  primaryBtnText: { fontSize: 16, fontWeight: '600' },
+  secondaryBtn: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#2f95dc' },
+  secondaryBtnText: { fontSize: 16, fontWeight: '600', color: '#2f95dc' },
 });
